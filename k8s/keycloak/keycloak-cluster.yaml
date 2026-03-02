@@ -34,15 +34,17 @@ spec:
   http:
     httpEnabled: true
 
-  hostname:
-    hostname: keycloak.local
-    strict: false
-    strictBackchannel: false
+  ingress:
+    enabled: false
 
   proxy:
     headers: xforwarded
 
   additionalOptions:
+    - name: hostname-url
+      value: "http://keycloak.local"
+    - name: hostname-admin-url
+      value: "http://keycloak.local"
     - name: log-level
       value: "INFO"
     # cache-stack: kubernetes uses KUBE_PING for cluster member discovery

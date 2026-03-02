@@ -31,14 +31,8 @@ spec:
   http:
     httpEnabled: true
 
-  # Hostname configuration
-  # This is the URL Keycloak uses in redirects and token issuers.
-  # Must match what the browser uses to reach Keycloak.
-  hostname:
-    hostname: keycloak.local
-    strict: false
-    strictBackchannel: false
-    # admin: keycloak.local  # separate hostname for admin console (optional)
+  ingress:
+    enabled: false
 
   proxy:
     headers: xforwarded
@@ -46,6 +40,11 @@ spec:
   # Additional Keycloak server options
   # These map directly to Keycloak's configuration keys
   additionalOptions:
+    # Force frontend/admin URLs for local HTTP dev
+    - name: hostname-url
+      value: "http://keycloak.local"
+    - name: hostname-admin-url
+      value: "http://keycloak.local"
     # Log level
     - name: log-level
       value: "INFO"

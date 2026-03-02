@@ -128,13 +128,15 @@ spec:
     passwordSecret: ...
   http:
     httpEnabled: true   # enable plain HTTP (for dev/kind)
-  hostname:
-    hostname: keycloak.example.com
-    strict: false
-    strictBackchannel: false
+  ingress:
+    enabled: false      # disable operator-managed ingress
   proxy:
     headers: xforwarded
   additionalOptions:    # raw Keycloak config key=value pairs
+    - name: hostname-url
+      value: "http://keycloak.example.com"
+    - name: hostname-admin-url
+      value: "http://keycloak.example.com"
     - name: log-level
       value: INFO
 ```
@@ -1189,14 +1191,8 @@ spec:
   http:
     httpEnabled: true
 
-  # Hostname configuration
-  # This is the URL Keycloak uses in redirects and token issuers.
-  # Must match what the browser uses to reach Keycloak.
-  hostname:
-    hostname: keycloak.local
-    strict: false
-    strictBackchannel: false
-    # admin: keycloak.local  # separate hostname for admin console (optional)
+  ingress:
+    enabled: false
 
   proxy:
     headers: xforwarded
@@ -1204,6 +1200,11 @@ spec:
   # Additional Keycloak server options
   # These map directly to Keycloak's configuration keys
   additionalOptions:
+    # Force frontend/admin URLs for local HTTP ingress
+    - name: hostname-url
+      value: "http://keycloak.local"
+    - name: hostname-admin-url
+      value: "http://keycloak.local"
     # Log level
     - name: log-level
       value: "INFO"
@@ -1394,15 +1395,17 @@ spec:
   http:
     httpEnabled: true
 
-  hostname:
-    hostname: keycloak.local
-    strict: false
-    strictBackchannel: false
+  ingress:
+    enabled: false
 
   proxy:
     headers: xforwarded
 
   additionalOptions:
+    - name: hostname-url
+      value: "http://keycloak.local"
+    - name: hostname-admin-url
+      value: "http://keycloak.local"
     - name: log-level
       value: "INFO"
     # cache-stack: kubernetes uses KUBE_PING for cluster member discovery
@@ -1679,7 +1682,7 @@ We need to update `index.html` to load `config.js` before the app:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: keycloak-ingress
+  name: keycloak-external
   namespace: keycloak
   annotations:
     # Keycloak needs large headers for auth tokens
@@ -1809,13 +1812,11 @@ kubectl get pods -n keycloak
 kubectl get pods -n notes-app
 kubectl get ingress -A
 
-echo "Keycloak admin console: https://keycloak.local/admin"
+echo "Keycloak admin console: http://keycloak.local/admin"
 echo "Notes app:              http://notes.local"
 echo "Get admin credentials:"
 kubectl get secret -n keycloak keycloak-initial-admin \
   -o go-template='{{.data.username | base64decode}}:{{.data.password | base64decode}}{{"\n"}}'
-# NOTE: browser will show a certificate warning on first open.
-# Continue to the site once (self-signed local cert), then reload.
 ```
 
 ---
@@ -2467,7 +2468,7 @@ kubectl describe keycloak keycloak -n keycloak | grep cache-stack
 ```bash
 # Ingress not routing traffic?
 kubectl get ingress -A
-kubectl describe ingress keycloak-ingress -n keycloak
+kubectl describe ingress keycloak-external -n keycloak
 
 # nginx ingress controller logs
 kubectl logs -n ingress-nginx -l app.kubernetes.io/component=controller
@@ -2494,8 +2495,8 @@ kubectl port-forward -n keycloak svc/keycloak-service 9090:8080
 curl -v http://localhost:9090/realms/master
 
 # Admin UI stuck on "Loading the Admin UI"?
-# Open the HTTPS URL (first visit may require accepting local cert warning):
-curl -k https://keycloak.local/admin/master/console/config
+# Verify the admin config returns HTTP URL in local setup:
+curl http://keycloak.local/admin/master/console/config
 ```
 
 ### Images not found
