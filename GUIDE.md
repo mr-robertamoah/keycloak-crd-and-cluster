@@ -1266,10 +1266,6 @@ spec:
         webOrigins:
           - "http://notes.local"
           - "http://localhost:5173"
-        # Post-logout redirect URIs
-        postLogoutRedirectUris:
-          - "http://notes.local"
-          - "http://localhost:5173"
 
     # ── Roles ─────────────────────────────────────────────────────
     roles:
