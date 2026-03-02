@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: notes-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: notes-frontend:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 80
+          env:
+            # These env vars are read by the nginx-served app via window.KEYCLOAK_URL
+            # We inject them at container start using a simple entrypoint trick.
+            # See the ConfigMap below for how this works.
+          volumeMounts:
+            - name: config
+              mountPath: /usr/share/nginx/html/config.js
+              subPath: config.js
+      volumes:
+        - name: config
+          configMap:
+            name: frontend-config
+
+---
+# This ConfigMap injects runtime configuration into the Vue SPA.
+# The SPA reads window.KEYCLOAK_URL and window.NOTES_API_URL from this file
+# which is served as /config.js and loaded in index.html.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: notes-app
+data:
+  config.js: |
+    window.KEYCLOAK_URL  = 'http://keycloak.local';
+    window.NOTES_API_URL = 'http://notes.local/api';
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: notes-app
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80

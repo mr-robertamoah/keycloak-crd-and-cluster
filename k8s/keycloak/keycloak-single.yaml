@@ -1,0 +1,51 @@
+# This is a Custom Resource (CR) — an instance of the Keycloak CRD.
+# The Operator controller watches for resources like this and creates
+# the actual Kubernetes objects (StatefulSet, Service, etc.) to match.
+
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  # instances: 1 means a single Pod — no clustering
+  # The StatefulSet will have 1 replica
+  instances: 1
+
+  # Database configuration
+  # The Operator reads the username/password from these Secrets
+  db:
+    vendor: postgres
+    host: keycloak-postgres   # the Service name of our Postgres deployment
+    port: 5432
+    database: keycloak
+    usernameSecret:
+      name: keycloak-db-secret
+      key: username
+    passwordSecret:
+      name: keycloak-db-secret
+      key: password
+
+  # HTTP configuration
+  # httpEnabled: true allows plain HTTP — required for kind (no real TLS cert)
+  http:
+    httpEnabled: true
+
+  # Hostname configuration
+  # This is the URL Keycloak uses in redirects and token issuers.
+  # Must match what the browser uses to reach Keycloak.
+  hostname:
+    hostname: keycloak.local
+    # admin: keycloak.local  # separate hostname for admin console (optional)
+
+  # Additional Keycloak server options
+  # These map directly to Keycloak's configuration keys
+  additionalOptions:
+    # Disable strict hostname checking for local dev
+    - name: hostname-strict
+      value: "false"
+    - name: hostname-strict-backchannel
+      value: "false"
+    # Log level
+    - name: log-level
+      value: "INFO"

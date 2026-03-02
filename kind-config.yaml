@@ -1,0 +1,28 @@
+# kind creates a local Kubernetes cluster using Docker containers as nodes.
+# We need extra port mappings so we can reach services from our machine.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    # ingress-ready annotation tells kind to configure this node
+    # to accept ingress traffic (needed for nginx-ingress-controller)
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      # Port 80 → Ingress Controller HTTP
+      # All our services are reached through a single ingress on port 80
+      - containerPort: 30080
+        hostPort: 80
+        protocol: TCP
+      # Port 443 → Ingress Controller HTTPS (needed by Keycloak Operator)
+      - containerPort: 30443
+        hostPort: 443
+        protocol: TCP
+  # Two worker nodes so Keycloak pods can spread across different nodes
+  # (important for realistic clustering simulation)
+  - role: worker
+  - role: worker

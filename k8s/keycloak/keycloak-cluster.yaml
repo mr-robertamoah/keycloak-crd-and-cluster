@@ -1,0 +1,50 @@
+# Clustered Keycloak — identical to single, just instances: 3
+#
+# When instances > 1:
+#   - The Operator creates a StatefulSet with 3 replicas
+#   - Each Pod is named: keycloak-0, keycloak-1, keycloak-2
+#   - Keycloak uses KUBE_PING for cluster discovery:
+#     → Each Pod queries the Kubernetes API to find other Pods
+#       in the same StatefulSet
+#     → They connect using JGroups and form a distributed cache cluster
+#     → Sessions and caches are replicated across all Pods
+#   - The Service load-balances across all 3 Pods
+
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  # This is the only change from single instance
+  instances: 3
+
+  db:
+    vendor: postgres
+    host: keycloak-postgres
+    port: 5432
+    database: keycloak
+    usernameSecret:
+      name: keycloak-db-secret
+      key: username
+    passwordSecret:
+      name: keycloak-db-secret
+      key: password
+
+  http:
+    httpEnabled: true
+
+  hostname:
+    hostname: keycloak.local
+
+  additionalOptions:
+    - name: hostname-strict
+      value: "false"
+    - name: hostname-strict-backchannel
+      value: "false"
+    - name: log-level
+      value: "INFO"
+    # cache-stack: kubernetes uses KUBE_PING for cluster member discovery
+    # This is critical — without it, instances don't know about each other
+    - name: cache-stack
+      value: "kubernetes"

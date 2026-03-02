@@ -1,0 +1,108 @@
+# KeycloakRealmImport tells the Operator to import a realm configuration
+# into the running Keycloak instance. The Operator runs this as a
+# Kubernetes Job — it calls Keycloak's import API.
+#
+# This replaces clicking through the admin console — your entire realm
+# config is version-controlled YAML.
+
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: KeycloakRealmImport
+metadata:
+  name: notes-realm-import
+  namespace: keycloak
+spec:
+  # Which Keycloak instance to import into
+  # This must match the metadata.name of the Keycloak CR
+  keycloakCRName: keycloak
+
+  # The realm configuration — this is the full Keycloak realm JSON
+  # expressed as YAML
+  realm:
+    realm: notes-app
+    displayName: "Notes App"
+    enabled: true
+
+    # Login settings
+    registrationAllowed: true
+    resetPasswordAllowed: true
+    rememberMe: true
+    loginWithEmailAllowed: true
+
+    # Token settings
+    accessTokenLifespan: 300          # 5 minutes
+    ssoSessionIdleTimeout: 1800       # 30 minutes
+
+    # ── Clients ──────────────────────────────────────────────────
+    # A client is a registered application that can request tokens
+    clients:
+      - clientId: notes-frontend
+        name: Notes Frontend
+        enabled: true
+        publicClient: true            # Public = no client secret (SPA)
+        standardFlowEnabled: true     # Authorization Code flow
+        directAccessGrantsEnabled: true  # Allow username/password login (for load tests)
+        # Valid redirect URIs after login
+        redirectUris:
+          - "http://notes.local/*"
+          - "http://localhost:5173/*"
+        # Allowed web origins for CORS
+        webOrigins:
+          - "http://notes.local"
+          - "http://localhost:5173"
+        # Post-logout redirect URIs
+        postLogoutRedirectUris:
+          - "http://notes.local"
+          - "http://localhost:5173"
+
+    # ── Roles ─────────────────────────────────────────────────────
+    roles:
+      realm:
+        - name: user
+          description: Standard application user
+        - name: admin
+          description: Application administrator
+
+    # ── Seed Users ────────────────────────────────────────────────
+    # Pre-created users for testing. In production you'd remove these
+    # and let users self-register.
+    users:
+      - username: alice
+        email: alice@example.com
+        firstName: Alice
+        lastName: Smith
+        enabled: true
+        # emailVerified: true skips email verification for test users
+        emailVerified: true
+        credentials:
+          - type: password
+            value: alice_password
+            temporary: false
+        realmRoles:
+          - user
+
+      - username: bob
+        email: bob@example.com
+        firstName: Bob
+        lastName: Jones
+        enabled: true
+        emailVerified: true
+        credentials:
+          - type: password
+            value: bob_password
+            temporary: false
+        realmRoles:
+          - user
+
+      # loadtest user — used by k6 to log in programmatically
+      - username: loadtest
+        email: loadtest@example.com
+        firstName: Load
+        lastName: Test
+        enabled: true
+        emailVerified: true
+        credentials:
+          - type: password
+            value: loadtest_password
+            temporary: false
+        realmRoles:
+          - user
