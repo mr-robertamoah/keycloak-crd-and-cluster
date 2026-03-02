@@ -130,6 +130,10 @@ spec:
     httpEnabled: true   # enable plain HTTP (for dev/kind)
   hostname:
     hostname: keycloak.example.com
+    strict: false
+    strictBackchannel: false
+  proxy:
+    headers: xforwarded
   additionalOptions:    # raw Keycloak config key=value pairs
     - name: log-level
       value: INFO
@@ -1190,16 +1194,16 @@ spec:
   # Must match what the browser uses to reach Keycloak.
   hostname:
     hostname: keycloak.local
+    strict: false
+    strictBackchannel: false
     # admin: keycloak.local  # separate hostname for admin console (optional)
+
+  proxy:
+    headers: xforwarded
 
   # Additional Keycloak server options
   # These map directly to Keycloak's configuration keys
   additionalOptions:
-    # Disable strict hostname checking for local dev
-    - name: hostname-strict
-      value: "false"
-    - name: hostname-strict-backchannel
-      value: "false"
     # Log level
     - name: log-level
       value: "INFO"
@@ -1392,12 +1396,13 @@ spec:
 
   hostname:
     hostname: keycloak.local
+    strict: false
+    strictBackchannel: false
+
+  proxy:
+    headers: xforwarded
 
   additionalOptions:
-    - name: hostname-strict
-      value: "false"
-    - name: hostname-strict-backchannel
-      value: "false"
     - name: log-level
       value: "INFO"
     # cache-stack: kubernetes uses KUBE_PING for cluster member discovery
@@ -1677,8 +1682,6 @@ metadata:
   name: keycloak-ingress
   namespace: keycloak
   annotations:
-    # Tell nginx not to rewrite the URL path
-    nginx.ingress.kubernetes.io/rewrite-target: /
     # Keycloak needs large headers for auth tokens
     nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
     nginx.ingress.kubernetes.io/proxy-buffers-number: "4"
@@ -1806,11 +1809,13 @@ kubectl get pods -n keycloak
 kubectl get pods -n notes-app
 kubectl get ingress -A
 
-echo "Keycloak admin console: http://keycloak.local/admin"
+echo "Keycloak admin console: https://keycloak.local/admin"
 echo "Notes app:              http://notes.local"
 echo "Get admin credentials:"
 kubectl get secret -n keycloak keycloak-initial-admin \
   -o go-template='{{.data.username | base64decode}}:{{.data.password | base64decode}}{{"\n"}}'
+# NOTE: browser will show a certificate warning on first open.
+# Continue to the site once (self-signed local cert), then reload.
 ```
 
 ---
@@ -2480,9 +2485,17 @@ kubectl patch svc ingress-nginx-controller -n ingress-nginx --type merge -p \
   '{"spec":{"ports":[{"name":"http","port":80,"protocol":"TCP","targetPort":"http","nodePort":30080},{"name":"https","port":443,"protocol":"TCP","targetPort":"https","nodePort":30443}]}}'
 
 # localhost:9090 not reachable during section 13?
-# Keep port-forward running in the same terminal step and verify:
-kubectl port-forward -n keycloak pod/keycloak-0 9090:8080
+# A stale kubectl process may be holding 9090 without forwarding correctly:
+ss -ltnp | grep :9090
+pkill -f "kubectl port-forward.*9090:8080" || true
+
+# Then run a fresh port-forward and verify:
+kubectl port-forward -n keycloak svc/keycloak-service 9090:8080
 curl -v http://localhost:9090/realms/master
+
+# Admin UI stuck on "Loading the Admin UI"?
+# Open the HTTPS URL (first visit may require accepting local cert warning):
+curl -k https://keycloak.local/admin/master/console/config
 ```
 
 ### Images not found

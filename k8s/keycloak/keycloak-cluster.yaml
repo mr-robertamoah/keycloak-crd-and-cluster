@@ -36,12 +36,13 @@ spec:
 
   hostname:
     hostname: keycloak.local
+    strict: false
+    strictBackchannel: false
+
+  proxy:
+    headers: xforwarded
 
   additionalOptions:
-    - name: hostname-strict
-      value: "false"
-    - name: hostname-strict-backchannel
-      value: "false"
     - name: log-level
       value: "INFO"
     # cache-stack: kubernetes uses KUBE_PING for cluster member discovery

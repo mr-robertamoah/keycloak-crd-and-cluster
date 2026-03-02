@@ -36,16 +36,16 @@ spec:
   # Must match what the browser uses to reach Keycloak.
   hostname:
     hostname: keycloak.local
+    strict: false
+    strictBackchannel: false
     # admin: keycloak.local  # separate hostname for admin console (optional)
+
+  proxy:
+    headers: xforwarded
 
   # Additional Keycloak server options
   # These map directly to Keycloak's configuration keys
   additionalOptions:
-    # Disable strict hostname checking for local dev
-    - name: hostname-strict
-      value: "false"
-    - name: hostname-strict-backchannel
-      value: "false"
     # Log level
     - name: log-level
       value: "INFO"

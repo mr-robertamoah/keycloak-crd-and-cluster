@@ -15,8 +15,6 @@ metadata:
   name: keycloak-ingress
   namespace: keycloak
   annotations:
-    # Tell nginx not to rewrite the URL path
-    nginx.ingress.kubernetes.io/rewrite-target: /
     # Keycloak needs large headers for auth tokens
     nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
     nginx.ingress.kubernetes.io/proxy-buffers-number: "4"
