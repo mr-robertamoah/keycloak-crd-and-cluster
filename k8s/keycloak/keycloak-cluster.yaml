@@ -37,13 +37,14 @@ spec:
   ingress:
     enabled: false
 
+  hostname:
+    adminUrl: http://keycloak.local
+
   proxy:
     headers: xforwarded
 
   additionalOptions:
     - name: hostname-url
-      value: "http://keycloak.local"
-    - name: hostname-admin-url
       value: "http://keycloak.local"
     - name: log-level
       value: "INFO"

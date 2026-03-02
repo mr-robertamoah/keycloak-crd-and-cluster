@@ -130,12 +130,12 @@ spec:
     httpEnabled: true   # enable plain HTTP (for dev/kind)
   ingress:
     enabled: false      # disable operator-managed ingress
+  hostname:
+    adminUrl: http://keycloak.example.com
   proxy:
     headers: xforwarded
   additionalOptions:    # raw Keycloak config key=value pairs
     - name: hostname-url
-      value: "http://keycloak.example.com"
-    - name: hostname-admin-url
       value: "http://keycloak.example.com"
     - name: log-level
       value: INFO
@@ -1193,6 +1193,8 @@ spec:
 
   ingress:
     enabled: false
+  hostname:
+    adminUrl: http://keycloak.local
 
   proxy:
     headers: xforwarded
@@ -1202,8 +1204,6 @@ spec:
   additionalOptions:
     # Force frontend/admin URLs for local HTTP ingress
     - name: hostname-url
-      value: "http://keycloak.local"
-    - name: hostname-admin-url
       value: "http://keycloak.local"
     # Log level
     - name: log-level
@@ -1397,14 +1397,14 @@ spec:
 
   ingress:
     enabled: false
+  hostname:
+    adminUrl: http://keycloak.local
 
   proxy:
     headers: xforwarded
 
   additionalOptions:
     - name: hostname-url
-      value: "http://keycloak.local"
-    - name: hostname-admin-url
       value: "http://keycloak.local"
     - name: log-level
       value: "INFO"
