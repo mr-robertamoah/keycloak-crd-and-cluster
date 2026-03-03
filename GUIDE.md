@@ -1843,6 +1843,7 @@ KEYCLOAK_POD="keycloak-0"
 kubectl port-forward -n keycloak pod/keycloak-0 9090:8080 &
 PF_PID=$!
 sleep 2
+# Seeing "Handling connection for 9090" in this terminal is normal.
 
 # Sanity check: tunnel must answer before continuing
 curl -fsS http://localhost:9090/realms/master >/dev/null || \
@@ -1857,6 +1858,9 @@ ADMIN_TOKEN=$(curl -s -X POST \
   "http://localhost:9090/realms/master/protocol/openid-connect/token" \
   -d "client_id=admin-cli&grant_type=password&username=admin&password=$KEYCLOAK_ADMIN_PASSWORD" \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+# Quick sanity check (do NOT type: echo #ADMIN_TOKEN)
+echo "${ADMIN_TOKEN:0:30}..."
 
 # Create a new user 'charlie' via keycloak-0
 curl -s -X POST \
@@ -1908,6 +1912,7 @@ kubectl logs -n keycloak keycloak-1 | grep -i "member\|cluster\|joined"
 kubectl port-forward -n keycloak pod/keycloak-1 9091:8080 &
 PF_PID=$!
 sleep 2
+# Seeing "Handling connection for 9091" in this terminal is normal.
 
 # Sanity check: tunnel must answer before continuing
 curl -fsS http://localhost:9091/realms/master >/dev/null || \
@@ -1922,6 +1927,9 @@ ADMIN_TOKEN_1=$(curl -s -X POST \
   "http://localhost:9091/realms/master/protocol/openid-connect/token" \
   -d "client_id=admin-cli&grant_type=password&username=admin&password=$KEYCLOAK_ADMIN_PASSWORD" \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+# Quick sanity check
+echo "${ADMIN_TOKEN_1:0:30}..."
 
 # Query users from keycloak-1
 curl -s \
@@ -2493,6 +2501,10 @@ pkill -f "kubectl port-forward.*9090:8080" || true
 # Then run a fresh port-forward and verify:
 kubectl port-forward -n keycloak svc/keycloak-service 9090:8080
 curl -v http://localhost:9090/realms/master
+
+# Admin token command returns empty output?
+# Common typo: `echo #ADMIN_TOKEN` (this comments out the variable).
+echo "$ADMIN_TOKEN"
 
 # Admin UI stuck on "Loading the Admin UI"?
 # Verify the admin config returns HTTP URL in local setup:
