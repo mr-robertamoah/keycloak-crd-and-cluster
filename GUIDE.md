@@ -1976,7 +1976,7 @@ curl -fsS http://localhost:9090/realms/master >/dev/null || \
 
 CHARLIE_TOKEN=$(curl -s -X POST \
   "http://localhost:9090/realms/notes-app/protocol/openid-connect/token" \
-  -d "client_id=notes-frontend&grant_type=password&username=charlie&password=charlie_password" \
+  -d "client_id=notes-frontend&grant_type=password&username=charlie&password=charlie_password&scope=openid" \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
 
 echo "Token issued by keycloak-0: ${CHARLIE_TOKEN:0:50}..."
@@ -1990,15 +1990,16 @@ sleep 2
 curl -fsS http://localhost:9091/realms/master >/dev/null || \
   (echo "port-forward to keycloak-1 failed on localhost:9091"; kill $PF_PID0 2>/dev/null || true; kill $PF_PID1 2>/dev/null || true; false)
 
-curl -s -X POST \
-  "http://localhost:9091/realms/notes-app/protocol/openid-connect/token/introspect" \
-  -d "client_id=notes-frontend&token=$CHARLIE_TOKEN" \
+curl -s \
+  "http://localhost:9091/realms/notes-app/protocol/openid-connect/userinfo" \
+  -H "Authorization: Bearer $CHARLIE_TOKEN" \
   | python3 -m json.tool
 
-# Expected: {"active": true, "username": "charlie", ...}
-# Token issued by Pod 0 is valid when verified by Pod 1.
+# Expected includes preferred_username=charlie and email.
+# Token issued by Pod 0 is accepted by Pod 1.
 # This works because the session is in the shared distributed cache (Infinispan)
 # AND both pods can verify the JWT signature using the same realm keys from Postgres.
+# Note: token introspection is restricted for this public client, so use userinfo here.
 
 kill $PF_PID0
 kill $PF_PID1
