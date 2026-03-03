@@ -9,8 +9,8 @@ metadata:
   name: keycloak-postgres-config
   namespace: keycloak
 data:
-  POSTGRES_DB:       keycloak
-  POSTGRES_USER:     keycloak
+  POSTGRES_DB: keycloak
+  POSTGRES_USER: keycloak
 
 ---
 apiVersion: v1
