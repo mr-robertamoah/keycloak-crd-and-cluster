@@ -1,0 +1,39 @@
+{
+  "title": "Keycloak Load Test",
+  "panels": [
+    {
+      "title": "Login Duration p95",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "k6_login_duration_ms_p95",
+          "legendFormat": "p95 login ms"
+        }
+      ]
+    },
+    {
+      "title": "Active Virtual Users",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "k6_vus", "legendFormat": "VUs" }
+      ]
+    },
+    {
+      "title": "Login Success Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(k6_login_success_total_total[30s])",
+          "legendFormat": "logins/sec"
+        }
+      ]
+    },
+    {
+      "title": "Error Rate",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "k6_error_rate_rate", "legendFormat": "error rate" }
+      ]
+    }
+  ]
+}

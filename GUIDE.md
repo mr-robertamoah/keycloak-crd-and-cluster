@@ -2350,25 +2350,31 @@ The login endpoint is CPU-intensive — it runs bcrypt for password verification
 
 ```bash
 # Run the test while watching Grafana
-# k6 can stream to Prometheus Pushgateway for live metrics
+# k6 streams directly to Prometheus remote-write receiver
 
-# First install the pushgateway
-helm install pushgateway prometheus-community/prometheus-pushgateway \
-  --namespace monitoring \
-  --set service.type=ClusterIP
+# Enable remote-write receiver on Prometheus (one-time)
+helm upgrade prometheus prometheus-community/prometheus \
+  -n monitoring \
+  --reuse-values \
+  --set server.extraFlags[0]=web.enable-remote-write-receiver
 
-kubectl port-forward -n monitoring svc/pushgateway-prometheus-pushgateway 9091:9091 &
+kubectl rollout status deploy/prometheus-server -n monitoring --timeout=180s
 
-# Run k6 with Prometheus output
+# Port-forward Prometheus for remote-write ingestion
+kubectl port-forward -n monitoring svc/prometheus-server 9095:80 &
+
+# Run k6 with Prometheus remote-write output
+K6_PROMETHEUS_RW_SERVER_URL=http://localhost:9095/api/v1/write \
+K6_PROMETHEUS_RW_TREND_STATS='p(95),avg,min,max' \
 k6 run \
   --env KEYCLOAK_URL=http://keycloak.local \
-  --out experimental-prometheus-rw=http://localhost:9091/metrics/job/k6 \
+  --out experimental-prometheus-rw \
   load-test/test.js
 
 # In Grafana, query:
-#   k6_login_duration_ms — login response times
-#   k6_login_success_total — cumulative successful logins
-#   k6_error_rate — error rate over time
+#   k6_login_duration_ms_p95 — login response p95
+#   rate(k6_login_success_total_total[30s]) — successful logins/sec
+#   k6_error_rate_rate — error rate over time
 #   k6_vus — active virtual users over time
 ```
 
@@ -2385,7 +2391,7 @@ k6 run \
       "type": "timeseries",
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(k6_login_duration_ms_bucket[1m]))",
+          "expr": "k6_login_duration_ms_p95",
           "legendFormat": "p95 login ms"
         }
       ]
@@ -2402,7 +2408,7 @@ k6 run \
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(k6_login_success_total[30s])",
+          "expr": "rate(k6_login_success_total_total[30s])",
           "legendFormat": "logins/sec"
         }
       ]
@@ -2411,7 +2417,7 @@ k6 run \
       "title": "Error Rate",
       "type": "timeseries",
       "targets": [
-        { "expr": "k6_error_rate", "legendFormat": "error rate" }
+        { "expr": "k6_error_rate_rate", "legendFormat": "error rate" }
       ]
     }
   ]
